@@ -1,0 +1,91 @@
+version: '3.8'
+
+services:
+  # 1. MySQL容器（保留原有配置，替换为国内镜像）
+  mysql-bank:
+    # 国内可访问的MySQL镜像（避免拉取失败）
+    image: registry.cn-hangzhou.aliyuncs.com/aliyun_mysql/mysql:8.0
+    container_name: mysql-bank
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_PASSWORD=123456       # root密码
+      - MYSQL_DATABASE=bank              # 自动创建bank库
+      - MYSQL_CHARACTER_SET_SERVER=utf8mb4
+      - MYSQL_COLLATION_SERVER=utf8mb4_general_ci
+      - MYSQL_INIT_COMMAND=SET GLOBAL innodb_buffer_pool_size=256M; SET GLOBAL max_connections=100;
+    # 数据卷持久化（MySQL数据不丢失，银行项目必备）
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./init-bank.sql:/docker-entrypoint-initdb.d/init-bank.sql  # 自动执行初始化脚本
+    # 资源限制（符合银行系统规范）
+    deploy:
+      resources:
+        limits:
+          cpus: '1.0'
+          memory: 1024M
+    restart: always
+    # 网络别名（方便Java/Redis容器访问）
+    networks:
+      - bank-network
+
+  # 2. Redis容器（新增，适配国内环境）
+  redis-bank:
+    # 国内可访问的Redis镜像
+    image: registry.cn-hangzhou.aliyuncs.com/aliyun_redis/redis:6.2-alpine
+    container_name: redis-bank
+    ports:
+      - "6379:6379"
+    # Redis安全配置（银行项目必须设置密码）
+    command: redis-server --requirepass 123456 --appendonly yes
+    # 数据卷持久化（Redis数据不丢失）
+    volumes:
+      - redis-data:/data
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 256M
+    restart: always
+    networks:
+      - bank-network
+
+  # 3. Java应用容器（关联MySQL+Redis）
+  bank-account-app:
+    build: .
+    container_name: bank-account-app
+    ports:
+      - "8080:8080"
+    environment:
+      # 连接MySQL容器（通过容器名/网络别名访问）
+      - MYSQL_HOST=mysql-bank
+      - MYSQL_USER=root
+      - MYSQL_PASSWORD=123456
+      # 连接Redis容器（通过容器名/网络别名访问）
+      - SPRING_REDIS_HOST=redis-bank
+      - SPRING_REDIS_PORT=6379
+      - SPRING_REDIS_PASSWORD=123456
+    # 启动顺序：先启动MySQL和Redis，再启动应用
+    depends_on:
+      - mysql-bank
+      - redis-bank
+    # 资源限制
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+    restart: always
+    networks:
+      - bank-network
+
+# 数据卷定义（持久化MySQL/Redis数据）
+volumes:
+  mysql-data:
+  redis-data:
+
+# 自定义网络（容器间互通，隔离其他容器）
+networks:
+  bank-network:
+    driver: bridge
