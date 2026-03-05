@@ -9,4 +9,5 @@ public class BankAccountApplication {
     public static void main(String[] args) {
         SpringApplication.run(BankAccountApplication.class, args);
     }
+
 }

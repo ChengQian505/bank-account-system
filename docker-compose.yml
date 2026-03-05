@@ -4,7 +4,7 @@ services:
   # 1. MySQL容器（保留原有配置，替换为国内镜像）
   mysql-bank:
     # 国内可访问的MySQL镜像（避免拉取失败）
-    image: registry.cn-hangzhou.aliyuncs.com/aliyun_mysql/mysql:8.0
+    image: mysql:8.0
     container_name: mysql-bank
     ports:
       - "3306:3306"
@@ -32,7 +32,7 @@ services:
   # 2. Redis容器（新增，适配国内环境）
   redis-bank:
     # 国内可访问的Redis镜像
-    image: registry.cn-hangzhou.aliyuncs.com/aliyun_redis/redis:6.2-alpine
+    image: redis:6.2-alpine
     container_name: redis-bank
     ports:
       - "6379:6379"
@@ -54,6 +54,7 @@ services:
   # 3. Java应用容器（关联MySQL+Redis）
   bank-account-app:
     build: .
+    image: bank-account:v1
     container_name: bank-account-app
     ports:
       - "8080:8080"

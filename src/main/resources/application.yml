@@ -1,15 +1,14 @@
 spring:
-  # MySQL配置（连接Docker中的MySQL容器）
   datasource:
-    url: jdbc:mysql://mysql-bank:3306/bank?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai
+    # 关键修改：添加allowPublicKeyRetrieval=true 解决公钥检索问题
+    url: jdbc:mysql://mysql-bank:3306/bank?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
     username: root
     password: 123456
     driver-class-name: com.mysql.cj.jdbc.Driver
-  # Redis配置（连接Docker中的Redis容器）
   redis:
-    host: redis-bank       # 对应Docker容器名
+    host: redis-bank
     port: 6379
-    password: 123456       # 和Docker配置中的密码一致
+    password: 123456
     database: 0
     lettuce:
       pool:
@@ -17,3 +16,6 @@ spring:
         max-idle: 8
         min-idle: 0
         max-wait: -1ms
+
+server:
+  port: 8080
